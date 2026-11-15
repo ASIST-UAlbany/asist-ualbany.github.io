@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Do not leave the token in .git/config, where npm install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -38,6 +41,9 @@ jobs:
       - name: Save new photos to the repo
         if: steps.sync.outcome == 'success'
         continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           git add photos
           if git diff --cached --quiet; then
@@ -46,7 +52,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898273+github-actions[bot]@users.noreply.github.com"
             git commit -m "Sync photos from MyInvolvement"
-            git push
+            git push "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:main
           fi
 
       - run: npm run build
