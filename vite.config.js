@@ -31,13 +31,15 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         events: resolve(import.meta.dirname, 'events/index.html'),
+        gallery: resolve(import.meta.dirname, 'gallery/index.html'),
       },
       output: {
-        // Flyer names can contain spaces, "&", "#" and so on. Give them plain hashed names.
+        // Flyer and photo album names can contain spaces, "&", "#" and so on. Give them plain hashed names.
         assetFileNames: (info) => {
           const original = (info.originalFileNames || [])[0] || ''
-          if (!original.includes('flyers/')) return 'assets/[name]-[hash][extname]'
-          return `flyers/[hash].${original.split('.').pop().toLowerCase()}`
+          const folder = ['flyers', 'photos'].find((f) => original.includes(`${f}/`))
+          if (!folder) return 'assets/[name]-[hash][extname]'
+          return `${folder}/[hash].${original.split('.').pop().toLowerCase()}`
         },
       },
     },

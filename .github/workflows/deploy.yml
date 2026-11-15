@@ -4,9 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Once a day (6 am New York time) to pick up new MyInvolvement photo albums.
+    - cron: '0 10 * * *'
 
 permissions:
-  contents: read
+  contents: write # lets the photo sync commit new photos back to the repo
   pages: write
   id-token: write
 
@@ -24,6 +27,28 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+
+      # Copy new MyInvolvement albums into photos/. If MyInvolvement is down or returns something odd,
+      # this step fails, changes nothing, and the site is built from the photos already in the repo.
+      - name: Sync photos from MyInvolvement
+        id: sync
+        continue-on-error: true
+        run: node scripts/sync-photos.mjs
+
+      - name: Save new photos to the repo
+        if: steps.sync.outcome == 'success'
+        continue-on-error: true
+        run: |
+          git add photos
+          if git diff --cached --quiet; then
+            echo "No photo changes."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898273+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Sync photos from MyInvolvement"
+            git push
+          fi
+
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
